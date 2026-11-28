@@ -1843,15 +1843,22 @@ var _Sources = (() => {
       return parseViewMoreItems($, metadata);
     }
     async getSearchResults(query, metadata) {
-      const page = metadata?.page ?? 1;
-      const searchUrl = await buildSearchUrl(this.requestManager, query, page);
-      const request = App.createRequest({
-        url: searchUrl,
-        method: "GET"
-      });
-      const response = await this.requestManager.schedule(request, 1);
-      const $ = this.cheerio.load(response.data);
-      return parseSearchResults($, metadata);
+      try {
+        const page = metadata?.page ?? 1;
+        const searchUrl = await buildSearchUrl(this.requestManager, query, page);
+        const request = App.createRequest({
+          url: searchUrl,
+          method: "GET"
+        });
+        const response = await this.requestManager.schedule(request, 1);
+        const $ = this.cheerio.load(response.data ?? "");
+        return parseSearchResults($, metadata);
+      } catch {
+        return App.createPagedResults({
+          results: [],
+          metadata: void 0
+        });
+      }
     }
     async getSearchFields() {
       return parseSearchFields();
@@ -1870,9 +1877,10 @@ var _Sources = (() => {
           method: "GET"
         });
         const catResponse = await this.requestManager.schedule(catRequest, 1);
-        const $cat = this.cheerio.load(catResponse.data);
-        await populateTags("", $cat);
+        const $cat = this.cheerio.load(catResponse.data ?? "");
+        await populateTags($cat);
       } catch {
+        await populateTags(null);
       }
     }
   };
