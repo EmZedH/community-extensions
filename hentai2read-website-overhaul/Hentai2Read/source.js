@@ -1451,9 +1451,6 @@ var _Sources = (() => {
     Hentai2Read: () => Hentai2Read,
     Hentai2ReadInfo: () => Hentai2ReadInfo
   });
-  var import_types2 = __toESM(require_lib());
-
-  // src/Hentai2Read/Hentai2ReadParser.ts
   var import_types = __toESM(require_lib());
 
   // src/Hentai2Read/Hentai2ReadHelper.ts
@@ -1698,16 +1695,14 @@ var _Sources = (() => {
   };
   var parseSearchFields = () => {
     return [
-      App.createSearchField({
+      App.createInputField({
         id: "artist",
         name: "Artist",
-        type: import_types.SearchFieldType.text,
-        value: ""
+        placeholder: "Konomi"
       }),
-      App.createSearchField({
+      App.createDropdownField({
         id: "type",
         name: "Types",
-        type: import_types.SearchFieldType.dropdown,
         options: [
           App.createSourceOption({ id: "", value: "All" }),
           App.createSourceOption({ id: "doujinshi", value: "Doujinshi" }),
@@ -1716,10 +1711,9 @@ var _Sources = (() => {
         ],
         value: ""
       }),
-      App.createSearchField({
+      App.createDropdownField({
         id: "status",
         name: "Status",
-        type: import_types.SearchFieldType.dropdown,
         options: [
           App.createSourceOption({ id: "", value: "All" }),
           App.createSourceOption({ id: "ongoing", value: "Ongoing" }),
@@ -1727,10 +1721,9 @@ var _Sources = (() => {
         ],
         value: ""
       }),
-      App.createSearchField({
+      App.createDropdownField({
         id: "sort",
         name: "Sort",
-        type: import_types.SearchFieldType.dropdown,
         options: [
           App.createSourceOption({ id: "newest", value: "Newest" }),
           App.createSourceOption({ id: "most-viewed", value: "Most Viewed" }),
@@ -1784,13 +1777,13 @@ var _Sources = (() => {
     author: "EmZedH",
     authorWebsite: "https://github.com/EmZedH",
     description: "Extension that pulls manga from hentai2read.com",
-    contentRating: import_types2.ContentRating.ADULT,
+    contentRating: import_types.ContentRating.ADULT,
     websiteBaseURL: DOMAIN,
-    intents: import_types2.SourceIntents.MANGA_CHAPTERS | import_types2.SourceIntents.HOMEPAGE_SECTIONS,
+    intents: import_types.SourceIntents.MANGA_CHAPTERS | import_types.SourceIntents.HOMEPAGE_SECTIONS,
     sourceTags: [
       {
         text: "18+",
-        type: import_types2.BadgeColor.YELLOW
+        type: import_types.BadgeColor.YELLOW
       }
     ]
   };
@@ -1852,31 +1845,31 @@ var _Sources = (() => {
           id: "staff-picks",
           title: "Staff Pick",
           containsMoreItems: true,
-          type: import_types2.HomeSectionType.featured
+          type: import_types.HomeSectionType.featured
         }),
         App.createHomeSection({
           id: "most-viewed",
           title: "Most Popular",
           containsMoreItems: true,
-          type: import_types2.HomeSectionType.singleRowNormal
+          type: import_types.HomeSectionType.singleRowNormal
         }),
         App.createHomeSection({
           id: "trending",
           title: "Trending",
           containsMoreItems: true,
-          type: import_types2.HomeSectionType.singleRowNormal
+          type: import_types.HomeSectionType.singleRowNormal
         }),
         App.createHomeSection({
           id: "newest",
           title: "Newest",
           containsMoreItems: true,
-          type: import_types2.HomeSectionType.singleRowNormal
+          type: import_types.HomeSectionType.singleRowNormal
         }),
         App.createHomeSection({
           id: "top-rated",
           title: "Top Rating",
           containsMoreItems: true,
-          type: import_types2.HomeSectionType.singleRowNormal
+          type: import_types.HomeSectionType.singleRowNormal
         })
       ];
       await this.populateTags();
