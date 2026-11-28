@@ -1496,6 +1496,18 @@ var _Sources = (() => {
   // src/Hentai2Read/Hentai2ReadTags.ts
   var categories = [];
   var tags = [];
+  var getTagId = async ($, label) => {
+    await populateTags($);
+    const category = categories.find((tag2) => tag2.label === label);
+    if (category) {
+      return category.id;
+    }
+    const tag = tags.find((tagVar) => tagVar.label === label);
+    if (tag) {
+      return tag.id;
+    }
+    return null;
+  };
   var getTags = async ($, tagSelector) => {
     const tags2 = [];
     for (const tagElement of $("div.col-xs-4.col-sm-3.tag-blocks", tagSelector).toArray()) {
@@ -1527,7 +1539,7 @@ var _Sources = (() => {
       if (!scriptContent) return null;
       const parsed = JSON.parse(scriptContent);
       return parsed.props;
-    } catch (e) {
+    } catch {
       return null;
     }
   };
@@ -1548,17 +1560,29 @@ var _Sources = (() => {
       if (group.kind === "artist" && group.tags?.length > 0) {
         artist = group.tags.map((t) => t.name).join(", ");
       }
-      if (group.kind === "content" || group.kind === "tag") {
+      if (group.kind === "content" || group.kind === "tag" || group.kind === "category") {
         for (const tag of group.tags ?? []) {
-          arrayTags.push({ id: tag.name, label: tag.name });
+          const id = tag.id?.toString() ?? await getTagId(tag.name);
+          if (!id || !tag.name) continue;
+          arrayTags.push({ id, label: decodeHTMLEntity(tag.name) });
         }
       }
     }
     for (const tag of book.tags ?? []) {
-      arrayTags.push({ id: tag.name, label: tag.name });
+      const id = tag.id?.toString() ?? await getTagId(tag.name);
+      if (!id || !tag.name) continue;
+      if (!arrayTags.some((t) => t.id === id)) {
+        arrayTags.push({ id, label: decodeHTMLEntity(tag.name) });
+      }
     }
     const description = book.description || book.facts || "";
-    const tagSections = [App.createTagSection({ id: "0", label: "content", tags: arrayTags.map((x) => App.createTag(x)) })];
+    const tagSections = [
+      App.createTagSection({
+        id: "0",
+        label: "content",
+        tags: arrayTags.map((x) => App.createTag(x))
+      })
+    ];
     return App.createSourceManga({
       id: mangaId,
       mangaInfo: App.createMangaInfo({
@@ -1605,13 +1629,11 @@ var _Sources = (() => {
       }
       return "https://static.hentaicdn.com/hentai/" + imageUrl;
     });
-    return App.createChapterDetails(
-      {
-        id: chapterId,
-        mangaId,
-        pages: imageUrls
-      }
-    );
+    return App.createChapterDetails({
+      id: chapterId,
+      mangaId,
+      pages: imageUrls
+    });
   };
   var parseHomePageSectionMangas = ($) => {
     const props = parseInertiaProps($);
@@ -1619,12 +1641,11 @@ var _Sources = (() => {
     const data = paginated.data ?? [];
     const section_Array = [];
     for (const manga of data) {
-      if (manga.kind === "video") continue;
+      if (manga.type === "video" || manga.kind === "video") continue;
       const image = manga.cover ?? "";
       const title = manga.title ?? "";
       const id = manga.url?.replace(/^\//, "")?.replace(/\/$/, "") ?? "";
       if (!id || !title) continue;
-      section_Array.path = id;
       section_Array.push(App.createPartialSourceManga({
         image,
         title: decodeHTMLEntity(title),
@@ -1634,12 +1655,9 @@ var _Sources = (() => {
     return section_Array;
   };
   var parseSearchFields = () => {
-    const searchFields = [
-      App.createSearchField({ id: "artist", name: "Artist", placeholder: "Konomi" }),
-      App.createSearchField({ id: "character", name: "Character", placeholder: "Tifa" }),
-      App.createSearchField({ id: "release-year", name: "Release Year", placeholder: "2010" })
+    return [
+      App.createSearchField({ id: "artist", name: "Artist", placeholder: "Konomi" })
     ];
-    return searchFields;
   };
   var parseSearchResults = ($, metadata) => {
     const page = metadata?.page ?? 1;
@@ -1648,7 +1666,7 @@ var _Sources = (() => {
     const data = paginated.data ?? [];
     const mangas = [];
     for (const manga of data) {
-      if (manga.kind === "video") continue;
+      if (manga.type === "video" || manga.kind === "video") continue;
       const image = manga.cover ?? "";
       const title = manga.title ?? "";
       const id = manga.url?.replace(/^\//, "")?.replace(/\/$/, "") ?? "";
@@ -1668,7 +1686,7 @@ var _Sources = (() => {
       metadata
     });
   };
-  var parseSearchTags = async ($) => {
+  var parseSearchTags = async () => {
     return [
       App.createTagSection({
         id: "tab-category",
