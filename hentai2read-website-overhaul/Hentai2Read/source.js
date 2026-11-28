@@ -1701,7 +1701,7 @@ var _Sources = (() => {
         placeholder: "Konomi",
         value: ""
       }),
-      App.createDropdownField({
+      App.createSelectField({
         id: "type",
         name: "Types",
         options: [
@@ -1712,7 +1712,7 @@ var _Sources = (() => {
         ],
         value: ""
       }),
-      App.createDropdownField({
+      App.createSelectField({
         id: "status",
         name: "Status",
         options: [
@@ -1722,7 +1722,7 @@ var _Sources = (() => {
         ],
         value: ""
       }),
-      App.createDropdownField({
+      App.createSelectField({
         id: "sort",
         name: "Sort",
         options: [
