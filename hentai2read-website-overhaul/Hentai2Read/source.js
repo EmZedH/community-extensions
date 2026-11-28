@@ -1557,35 +1557,42 @@ var _Sources = (() => {
     const arrayTags = [];
     const groups = book.groups ?? [];
     for (const group of groups) {
-      if (group.kind === "author" && group.tags?.length > 0) {
-        author = group.tags.map((t) => t.name).join(", ");
+      const groupName = (group.label ?? group.kind ?? "").toLowerCase();
+      const groupTags = group.tags ?? [];
+      if (groupName.includes("author") && groupTags.length > 0) {
+        author = groupTags.map((t) => t.name).join(", ");
       }
-      if (group.kind === "artist" && group.tags?.length > 0) {
-        artist = group.tags.map((t) => t.name).join(", ");
+      if (groupName.includes("artist") && groupTags.length > 0) {
+        artist = groupTags.map((t) => t.name).join(", ");
       }
-      if (group.kind === "content" || group.kind === "tag" || group.kind === "category") {
-        for (const tag of group.tags ?? []) {
-          const id = tag.id?.toString() ?? await getTagId(tag.name);
-          if (!id || !tag.name) continue;
-          arrayTags.push({ id, label: decodeHTMLEntity(tag.name) });
-        }
+      if (groupName.includes("publisher") && groupTags.length > 0) {
+        const pubName = groupTags.map((t) => t.name).join(", ");
+        author = author ? `${author}, ${pubName}` : pubName;
+      }
+      for (const tag of groupTags) {
+        const id = tag.id?.toString() ?? await getTagId(tag.name);
+        if (!tag.name) continue;
+        arrayTags.push({ id: id ?? tag.name, label: decodeHTMLEntity(tag.name) });
       }
     }
     for (const tag of book.tags ?? []) {
       const id = tag.id?.toString() ?? await getTagId(tag.name);
-      if (!id || !tag.name) continue;
-      if (!arrayTags.some((t) => t.id === id)) {
-        arrayTags.push({ id, label: decodeHTMLEntity(tag.name) });
+      if (!tag.name) continue;
+      if (!arrayTags.some((t) => t.label === tag.name)) {
+        arrayTags.push({ id: id ?? tag.name, label: decodeHTMLEntity(tag.name) });
       }
     }
     const description = book.description || book.facts || "";
-    const tagSections = [
-      App.createTagSection({
-        id: "0",
-        label: "content",
-        tags: arrayTags.map((x) => App.createTag(x))
-      })
-    ];
+    const tagSections = [];
+    if (arrayTags.length > 0) {
+      tagSections.push(
+        App.createTagSection({
+          id: "0",
+          label: "Tags",
+          tags: arrayTags.map((x) => App.createTag(x))
+        })
+      );
+    }
     return App.createSourceManga({
       id: mangaId,
       mangaInfo: App.createMangaInfo({
@@ -1690,18 +1697,17 @@ var _Sources = (() => {
     });
   };
   var parseSearchTags = async () => {
-    return [
-      App.createTagSection({
-        id: "tab-category",
-        label: "CATEGORY",
-        tags: categories
-      }),
-      App.createTagSection({
-        id: "tab-tag",
-        label: "TAGS",
-        tags
-      })
-    ];
+    const sections = [];
+    if (categories.length > 0) {
+      sections.push(
+        App.createTagSection({
+          id: "tab-category",
+          label: "CATEGORY",
+          tags: categories
+        })
+      );
+    }
+    return sections;
   };
   var parseViewMoreItems = ($, metadata) => {
     return parseSearchResults($, metadata);
