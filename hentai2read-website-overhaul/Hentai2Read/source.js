@@ -1568,10 +1568,10 @@ var _Sources = (() => {
     let author = "";
     let artist = "";
     const arrayTags = [];
-    const groups = book.groups ?? [];
+    const groups = Array.isArray(book.groups) ? book.groups : [];
     for (const group of groups) {
-      const groupName = (group.label ?? group.kind ?? "").toLowerCase();
-      const groupTags = group.tags ?? [];
+      const groupName = String(group.label ?? group.kind ?? "").toLowerCase();
+      const groupTags = Array.isArray(group.tags) ? group.tags : [];
       if (groupName.includes("author") && groupTags.length > 0) {
         author = groupTags.map((t) => t.name).join(", ");
       }
@@ -1588,7 +1588,8 @@ var _Sources = (() => {
         arrayTags.push({ id: id ?? tag.name, label: decodeHTMLEntity(tag.name) });
       }
     }
-    for (const tag of book.tags ?? []) {
+    const bookTags = Array.isArray(book.tags) ? book.tags : [];
+    for (const tag of bookTags) {
       const id = tag.id?.toString() ?? await getTagId(tag.name);
       if (!tag.name) continue;
       if (!arrayTags.some((t) => t.label === tag.name)) {
@@ -1621,7 +1622,7 @@ var _Sources = (() => {
   };
   var parseChapters = ($, mangaId) => {
     const props = parseInertiaProps($);
-    const rawChapters = props?.chapters ?? [];
+    const rawChapters = Array.isArray(props?.chapters) ? props.chapters : [];
     const bookTitle = props?.book?.title ?? "";
     const chapters = [];
     for (const ch of rawChapters) {
@@ -1645,7 +1646,7 @@ var _Sources = (() => {
   };
   var parseChapterDetails = ($, mangaId, chapterId) => {
     const props = parseInertiaProps($);
-    let imageUrls = props?.images ?? [];
+    let imageUrls = Array.isArray(props?.images) ? props.images : [];
     imageUrls = imageUrls.map((imageUrl) => {
       if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
         return imageUrl;
@@ -1661,7 +1662,7 @@ var _Sources = (() => {
   var parseHomePageSectionMangas = ($) => {
     const props = parseInertiaProps($);
     const paginated = props?.books ?? props?.data ?? props ?? {};
-    const data = paginated.data ?? [];
+    const data = Array.isArray(paginated.data) ? paginated.data : [];
     const section_Array = [];
     for (const manga of data) {
       if (manga.type === "video" || manga.kind === "video") continue;
@@ -1686,7 +1687,7 @@ var _Sources = (() => {
     const page = metadata?.page ?? 1;
     const props = parseInertiaProps($);
     const paginated = props?.books ?? {};
-    const data = paginated.data ?? [];
+    const data = Array.isArray(paginated.data) ? paginated.data : [];
     const mangas = [];
     for (const manga of data) {
       if (manga.type === "video" || manga.kind === "video") continue;
@@ -1700,27 +1701,26 @@ var _Sources = (() => {
         mangaId: id
       }));
     }
-    const currentPage = paginated.page ?? page;
-    const lastPage = paginated.last_page ?? paginated.lastPage ?? currentPage;
+    const currentPage = Number(paginated.page ?? page) || page;
+    const lastPage = Number(paginated.last_page ?? paginated.lastPage ?? currentPage) || currentPage;
     const hasNext = currentPage < lastPage;
-    metadata = hasNext ? { page: currentPage + 1 } : void 0;
+    const nextMetadata = hasNext ? { page: currentPage + 1 } : void 0;
     return App.createPagedResults({
       results: mangas,
-      metadata
+      metadata: nextMetadata
     });
   };
   var parseSearchTags = async () => {
-    const sections = [];
-    if (categories.length > 0) {
-      sections.push(
-        App.createTagSection({
-          id: "tab-category",
-          label: "CATEGORY",
-          tags: categories
-        })
-      );
+    if (!Array.isArray(categories) || categories.length === 0) {
+      return [];
     }
-    return sections;
+    return [
+      App.createTagSection({
+        id: "tab-category",
+        label: "CATEGORY",
+        tags: categories.map((c) => App.createTag({ id: c.id, label: c.label }))
+      })
+    ];
   };
   var parseViewMoreItems = ($, metadata) => {
     return parseSearchResults($, metadata);
