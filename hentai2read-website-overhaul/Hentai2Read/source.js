@@ -1525,33 +1525,26 @@ var _Sources = (() => {
     if (category) return category.id;
     return null;
   };
-  var populateTags = async (_tagsJsonRaw, $categoryPage) => {
+  var populateTags = async ($categoryPage) => {
     if (categories.length !== 0) {
       return;
     }
-    try {
-      const scriptContent = $categoryPage('script[data-page="app"]').html();
-      if (scriptContent) {
-        const parsed = JSON.parse(scriptContent);
-        const catData = parsed?.props?.tags?.data ?? parsed?.props?.categories ?? [];
-        if (Array.isArray(catData)) {
-          categories = catData.map(
-            (c) => App.createTag({
-              id: c.id.toString(),
-              label: decodeHTMLEntity(c.name)
-            })
-          );
+    if ($categoryPage) {
+      try {
+        const scriptContent = $categoryPage('script[data-page="app"]').html();
+        if (scriptContent) {
+          const parsed = JSON.parse(scriptContent);
+          const catData = parsed?.props?.tags?.data ?? parsed?.props?.categories ?? [];
+          if (Array.isArray(catData)) {
+            categories = catData.filter((c) => c?.id && c?.name).map((c) => ({
+              id: String(c.id),
+              label: decodeHTMLEntity(String(c.name))
+            }));
+          }
         }
+      } catch {
+        categories = [];
       }
-    } catch {
-      categories = [];
-    }
-    if (categories.length === 0) {
-      categories = [
-        App.createTag({ id: "doujinshi", label: "Doujinshi" }),
-        App.createTag({ id: "original", label: "Original" }),
-        App.createTag({ id: "imageset", label: "Image set" })
-      ];
     }
   };
 
