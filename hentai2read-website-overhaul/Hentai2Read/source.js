@@ -1495,43 +1495,38 @@ var _Sources = (() => {
 
   // src/Hentai2Read/Hentai2ReadTags.ts
   var categories = [];
-  var tags = [];
   var getTagId = async (label) => {
-    const category = categories.find((tag2) => tag2.label === label);
+    const category = categories.find((tag) => tag.label === label);
     if (category) return category.id;
-    const tag = tags.find((tagVar) => tagVar.label === label);
-    if (tag) return tag.id;
     return null;
   };
-  var populateTags = async (tagsJsonRaw, $categoryPage) => {
-    if (categories.length !== 0 && tags.length !== 0) {
+  var populateTags = async (_tagsJsonRaw, $categoryPage) => {
+    if (categories.length !== 0) {
       return;
-    }
-    try {
-      const rawTags = JSON.parse(tagsJsonRaw);
-      tags = rawTags.map(
-        (t) => App.createTag({
-          id: t.id.toString(),
-          label: decodeHTMLEntity(t.name)
-        })
-      );
-    } catch {
-      tags = [];
     }
     try {
       const scriptContent = $categoryPage('script[data-page="app"]').html();
       if (scriptContent) {
         const parsed = JSON.parse(scriptContent);
-        const catData = parsed?.props?.tags?.data ?? [];
-        categories = catData.map(
-          (c) => App.createTag({
-            id: c.id.toString(),
-            label: decodeHTMLEntity(c.name)
-          })
-        );
+        const catData = parsed?.props?.tags?.data ?? parsed?.props?.categories ?? [];
+        if (Array.isArray(catData)) {
+          categories = catData.map(
+            (c) => App.createTag({
+              id: c.id.toString(),
+              label: decodeHTMLEntity(c.name)
+            })
+          );
+        }
       }
     } catch {
       categories = [];
+    }
+    if (categories.length === 0) {
+      categories = [
+        App.createTag({ id: "doujinshi", label: "Doujinshi" }),
+        App.createTag({ id: "original", label: "Original" }),
+        App.createTag({ id: "imageset", label: "Image set" })
+      ];
     }
   };
 
