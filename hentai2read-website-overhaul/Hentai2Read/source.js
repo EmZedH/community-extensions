@@ -1700,38 +1700,6 @@ var _Sources = (() => {
         name: "Artist",
         placeholder: "Konomi",
         value: ""
-      }),
-      App.createSelectField({
-        id: "type",
-        name: "Types",
-        options: [
-          { id: "", value: "All" },
-          { id: "doujinshi", value: "Doujinshi" },
-          { id: "manga", value: "Manga" },
-          { id: "imageset", value: "Image Set" }
-        ],
-        value: ""
-      }),
-      App.createSelectField({
-        id: "status",
-        name: "Status",
-        options: [
-          { id: "", value: "All" },
-          { id: "ongoing", value: "Ongoing" },
-          { id: "completed", value: "Completed" }
-        ],
-        value: ""
-      }),
-      App.createSelectField({
-        id: "sort",
-        name: "Sort",
-        options: [
-          { id: "newest", value: "Newest" },
-          { id: "most-viewed", value: "Most Viewed" },
-          { id: "trending", value: "Trending" },
-          { id: "top-rated", value: "Top Rated" }
-        ],
-        value: "newest"
       })
     ];
   };
