@@ -1458,15 +1458,39 @@ var _Sources = (() => {
   var decodeHTMLEntity = (str) => {
     return entities.decodeHTML(str);
   };
-  var getFormBody = (query) => {
-    let formBody = "cmd_wpm_wgt_mng_sch_sbm=Search&txt_wpm_wgt_mng_sch_nme=&cmd_wpm_pag_mng_sch_sbm=&txt_wpm_pag_mng_sch_nme=" + (query.title ?? "") + "&txt_wpm_pag_mng_sch_ats=" + (query.parameters?.["artist"] ?? "") + "&txt_wpm_pag_mng_sch_chr=" + (query.parameters?.["character"] ?? "") + "&txt_wpm_pag_mng_sch_rls_yer=" + (query.parameters?.["release-year"] ?? "");
-    for (const tag of query.includedTags) {
-      formBody += "&chk_wpm_pag_mng_sch_mng_tag_inc[]=" + tag.id;
+  var buildSearchUrl = async (requestManager, query, page) => {
+    const params = [];
+    const q = (query.title ?? "").trim();
+    if (q) {
+      params.push(`q=${encodeURIComponent(q)}`);
     }
-    for (const tag of query.excludedTags) {
-      formBody += "&chk_wpm_pag_mng_sch_mng_tag_exc[]" + tag.id;
+    const withIds = (query.includedTags ?? []).map((t) => t.id);
+    const withoutIds = (query.excludedTags ?? []).map((t) => t.id);
+    const artistName = (query.parameters?.["artist"] ?? "").trim();
+    if (artistName) {
+      const artistReq = App.createRequest({
+        url: `${DOMAIN}/search/artists?q=${encodeURIComponent(artistName)}`,
+        method: "GET",
+        headers: { "Accept": "application/json" }
+      });
+      const artistRes = await requestManager.schedule(artistReq, 1);
+      try {
+        const artists = JSON.parse(artistRes.data);
+        const match = artists.find((a) => a.name.toLowerCase() === artistName.toLowerCase()) ?? artists[0];
+        if (match) {
+          withIds.push(match.id.toString());
+        }
+      } catch {
+      }
     }
-    return formBody;
+    if (withIds.length > 0) {
+      params.push(`with=${withIds.join(",")}`);
+    }
+    if (withoutIds.length > 0) {
+      params.push(`without=${withoutIds.join(",")}`);
+    }
+    params.push(`page=${page}`);
+    return `${DOMAIN}/search?${params.join("&")}`;
   };
 
   // src/Hentai2Read/Hentai2ReadTags.ts
@@ -1497,7 +1521,6 @@ var _Sources = (() => {
   };
 
   // src/Hentai2Read/Hentai2ReadParser.ts
-  var nextSearchPageUrl = "";
   var parseInertiaProps = ($) => {
     try {
       const scriptContent = $('script[data-page="app"]').html();
@@ -1666,7 +1689,7 @@ var _Sources = (() => {
   // src/Hentai2Read/Hentai2Read.ts
   var DOMAIN = "https://hentai2read.com";
   var Hentai2ReadInfo = {
-    version: "1.0.2",
+    version: "1.0.1",
     name: "Hentai2Read",
     icon: "icon.png",
     author: "EmZedH",
@@ -1737,13 +1760,13 @@ var _Sources = (() => {
     async getHomePageSections(sectionCallback) {
       const sections = [
         App.createHomeSection({
-          id: "staff-pick",
+          id: "staff-picks",
           title: "Staff Pick",
-          containsMoreItems: false,
+          containsMoreItems: true,
           type: import_types.HomeSectionType.featured
         }),
         App.createHomeSection({
-          id: "most-popular",
+          id: "most-viewed",
           title: "Most Popular",
           containsMoreItems: true,
           type: import_types.HomeSectionType.singleRowNormal
@@ -1755,23 +1778,21 @@ var _Sources = (() => {
           type: import_types.HomeSectionType.singleRowNormal
         }),
         App.createHomeSection({
-          id: "last-added",
+          id: "newest",
           title: "Newest",
           containsMoreItems: true,
           type: import_types.HomeSectionType.singleRowNormal
         }),
         App.createHomeSection({
-          id: "top-rating",
+          id: "top-rated",
           title: "Top Rating",
           containsMoreItems: true,
           type: import_types.HomeSectionType.singleRowNormal
         })
       ];
+      await this.populateTags();
       for (const section of sections) {
-        let url = DOMAIN;
-        if (section.id != "staff-pick") {
-          url = `${DOMAIN}/hentai-list/all/any/all/` + section.id;
-        }
+        const url = `${DOMAIN}/browse/${section.id}/page-1`;
         const request = App.createRequest({
           url,
           method: "GET"
@@ -1780,30 +1801,16 @@ var _Sources = (() => {
         const $ = this.cheerio.load(response.data);
         section.items = parseHomePageSectionMangas($);
         sectionCallback(section);
-        this.populateTags();
       }
     }
     async getViewMoreItems(homepageSectionId, metadata) {
       const page = metadata?.page ?? 1;
-      let param = "";
-      switch (homepageSectionId) {
-        case "most-popular":
-          param = `/hentai-list/all/any/all/most-popular/${page}/`;
-          break;
-        case "trending":
-          param = `/hentai-list/all/any/all/trending/${page}/`;
-          break;
-        case "last-added":
-          param = `/hentai-list/all/any/all/last-added/${page}/`;
-          break;
-        case "top-rating":
-          param = `/hentai-list/all/any/all/top-rating/${page}/`;
-          break;
-        default:
-          throw new Error("Requested to getViewMoreItems for a section ID which doesn't exist");
+      const validSections = ["staff-picks", "most-viewed", "trending", "newest", "top-rated"];
+      if (!validSections.includes(homepageSectionId)) {
+        throw new Error(`Requested to getViewMoreItems for a section ID which doesn't exist: ${homepageSectionId}`);
       }
       const request = App.createRequest({
-        url: DOMAIN + param,
+        url: `${DOMAIN}/browse/${homepageSectionId}/page-${page}`,
         method: "GET"
       });
       const response = await this.requestManager.schedule(request, 1);
@@ -1812,19 +1819,11 @@ var _Sources = (() => {
     }
     async getSearchResults(query, metadata) {
       const page = metadata?.page ?? 1;
-      let request;
-      if (page == 1) {
-        request = App.createRequest({
-          url: DOMAIN + "/hentai-list/advanced-search",
-          method: "POST",
-          data: getFormBody(query)
-        });
-      } else {
-        request = App.createRequest({
-          url: nextSearchPageUrl,
-          method: "GET"
-        });
-      }
+      const searchUrl = await buildSearchUrl(this.requestManager, query, page);
+      const request = App.createRequest({
+        url: searchUrl,
+        method: "GET"
+      });
       const response = await this.requestManager.schedule(request, 1);
       const $ = this.cheerio.load(response.data);
       return parseSearchResults($, metadata);
@@ -1833,25 +1832,26 @@ var _Sources = (() => {
       return parseSearchFields();
     }
     async getSearchTags() {
-      const request = App.createRequest({
-        url: DOMAIN + "/hentai-search",
-        method: "GET"
-      });
-      const response = await this.requestManager.schedule(request, 1);
-      const $ = this.cheerio.load(response.data);
-      return parseSearchTags($);
+      await this.populateTags();
+      return parseSearchTags();
     }
     async supportsTagExclusion() {
       return true;
     }
     async populateTags() {
-      const request = App.createRequest({
-        url: DOMAIN + "/hentai-search",
+      const tagsRequest = App.createRequest({
+        url: `${DOMAIN}/search/tags`,
+        method: "GET",
+        headers: { "Accept": "application/json" }
+      });
+      const tagsResponse = await this.requestManager.schedule(tagsRequest, 1);
+      const catRequest = App.createRequest({
+        url: `${DOMAIN}/tags/category?page=1`,
         method: "GET"
       });
-      const response = await this.requestManager.schedule(request, 1);
-      const $ = this.cheerio.load(response.data);
-      await populateTags($);
+      const catResponse = await this.requestManager.schedule(catRequest, 1);
+      const $cat = this.cheerio.load(catResponse.data);
+      await populateTags(tagsResponse.data, $cat);
     }
   };
   return __toCommonJS(Hentai2Read_exports);
