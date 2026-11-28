@@ -1725,7 +1725,7 @@ var _Sources = (() => {
   // src/Hentai2Read/Hentai2Read.ts
   var DOMAIN = "https://hentai2read.com";
   var Hentai2ReadInfo = {
-    version: "1.0.1",
+    version: "2.0.0",
     name: "Hentai2Read",
     icon: "icon.png",
     author: "EmZedH",
