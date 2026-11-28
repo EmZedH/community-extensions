@@ -1698,7 +1698,8 @@ var _Sources = (() => {
       App.createInputField({
         id: "artist",
         name: "Artist",
-        placeholder: "Konomi"
+        placeholder: "Konomi",
+        value: ""
       }),
       App.createDropdownField({
         id: "type",
