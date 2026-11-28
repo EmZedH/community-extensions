@@ -1456,18 +1456,37 @@ var _Sources = (() => {
   // src/Hentai2Read/Hentai2ReadHelper.ts
   var entities = require_lib2();
   var decodeHTMLEntity = (str) => {
-    return entities.decodeHTML(str);
+    return entities.decodeHTML(str ?? "");
   };
   var buildSearchUrl = async (requestManager, query, page) => {
     const params = [];
-    const q = (query.title ?? "").trim();
+    const q = typeof query?.title === "string" ? query.title.trim() : "";
     if (q) {
       params.push(`q=${encodeURIComponent(q)}`);
     }
-    const withIds = (query.includedTags ?? []).map((t) => t.id);
-    const withoutIds = (query.excludedTags ?? []).map((t) => t.id);
-    const rawArtist = query.parameters?.["artist"];
-    const artistName = (Array.isArray(rawArtist) ? rawArtist[0] ?? "" : String(rawArtist ?? "")).trim();
+    const withIds = [];
+    if (Array.isArray(query?.includedTags)) {
+      for (const t of query.includedTags) {
+        if (t?.id) withIds.push(String(t.id));
+      }
+    }
+    const withoutIds = [];
+    if (Array.isArray(query?.excludedTags)) {
+      for (const t of query.excludedTags) {
+        if (t?.id) withoutIds.push(String(t.id));
+      }
+    }
+    let artistName = "";
+    try {
+      const rawArtist = query?.parameters ? query.parameters["artist"] : void 0;
+      if (Array.isArray(rawArtist)) {
+        artistName = String(rawArtist[0] ?? "").trim();
+      } else if (typeof rawArtist === "string") {
+        artistName = rawArtist.trim();
+      }
+    } catch {
+      artistName = "";
+    }
     if (artistName) {
       try {
         const artistReq = App.createRequest({
@@ -1476,11 +1495,11 @@ var _Sources = (() => {
           headers: { "Accept": "application/json" }
         });
         const artistRes = await requestManager.schedule(artistReq, 1);
-        const artists = JSON.parse(artistRes.data);
+        const artists = JSON.parse(artistRes.data ?? "[]");
         if (Array.isArray(artists) && artists.length > 0) {
-          const match = artists.find((a) => a.name.toLowerCase() === artistName.toLowerCase()) ?? artists[0];
+          const match = artists.find((a) => String(a?.name ?? "").toLowerCase() === artistName.toLowerCase()) ?? artists[0];
           if (match?.id) {
-            withIds.push(match.id.toString());
+            withIds.push(String(match.id));
           }
         }
       } catch {
@@ -1491,6 +1510,9 @@ var _Sources = (() => {
     }
     if (withoutIds.length > 0) {
       params.push(`without=${withoutIds.join(",")}`);
+    }
+    if (params.length === 0) {
+      return `${DOMAIN}/browse/newest/page-${page}`;
     }
     params.push(`page=${page}`);
     return `${DOMAIN}/search?${params.join("&")}`;
