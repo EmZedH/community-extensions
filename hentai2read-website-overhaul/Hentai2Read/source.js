@@ -1496,40 +1496,43 @@ var _Sources = (() => {
   // src/Hentai2Read/Hentai2ReadTags.ts
   var categories = [];
   var tags = [];
-  var getTagId = async ($, label) => {
-    await populateTags($);
+  var getTagId = async (label) => {
     const category = categories.find((tag2) => tag2.label === label);
-    if (category) {
-      return category.id;
-    }
+    if (category) return category.id;
     const tag = tags.find((tagVar) => tagVar.label === label);
-    if (tag) {
-      return tag.id;
-    }
+    if (tag) return tag.id;
     return null;
   };
-  var getTags = async ($, tagSelector) => {
-    const tags2 = [];
-    for (const tagElement of $("div.col-xs-4.col-sm-3.tag-blocks", tagSelector).toArray()) {
-      const label = $("a > div", tagElement).text().trim();
-      const id = $("input", tagElement).first().attr("value")?.trim();
-      tags2.push(
-        App.createTag(
-          {
-            id: id ?? "",
-            label: decodeHTMLEntity(label)
-          }
-        )
-      );
-    }
-    return tags2;
-  };
-  var populateTags = async ($) => {
-    if (categories.length != 0 && tags.length != 0) {
+  var populateTags = async (tagsJsonRaw, $categoryPage) => {
+    if (categories.length !== 0 && tags.length !== 0) {
       return;
     }
-    categories = await getTags($, "#tab-category");
-    tags = await getTags($, "#tab-tag");
+    try {
+      const rawTags = JSON.parse(tagsJsonRaw);
+      tags = rawTags.map(
+        (t) => App.createTag({
+          id: t.id.toString(),
+          label: decodeHTMLEntity(t.name)
+        })
+      );
+    } catch {
+      tags = [];
+    }
+    try {
+      const scriptContent = $categoryPage('script[data-page="app"]').html();
+      if (scriptContent) {
+        const parsed = JSON.parse(scriptContent);
+        const catData = parsed?.props?.tags?.data ?? [];
+        categories = catData.map(
+          (c) => App.createTag({
+            id: c.id.toString(),
+            label: decodeHTMLEntity(c.name)
+          })
+        );
+      }
+    } catch {
+      categories = [];
+    }
   };
 
   // src/Hentai2Read/Hentai2ReadParser.ts
