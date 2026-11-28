@@ -1476,19 +1476,17 @@ var _Sources = (() => {
         if (t?.id) withoutIds.push(String(t.id));
       }
     }
-    const getParamValue = (key) => {
-      try {
-        const raw = query?.parameters ? query.parameters[key] : void 0;
-        if (Array.isArray(raw)) {
-          return String(raw[0] ?? "").trim();
-        } else if (typeof raw === "string") {
-          return raw.trim();
-        }
-      } catch {
+    let artistName = "";
+    try {
+      const rawArtist = query?.parameters ? query.parameters["artist"] : void 0;
+      if (Array.isArray(rawArtist)) {
+        artistName = String(rawArtist[0] ?? "").trim();
+      } else if (typeof rawArtist === "string") {
+        artistName = rawArtist.trim();
       }
-      return "";
-    };
-    const artistName = getParamValue("artist");
+    } catch {
+      artistName = "";
+    }
     if (artistName) {
       try {
         const artistReq = App.createRequest({
@@ -1507,27 +1505,14 @@ var _Sources = (() => {
       } catch {
       }
     }
-    const typeVal = getParamValue("type");
-    if (typeVal) {
-      withIds.push(typeVal);
-    }
-    const statusVal = getParamValue("status");
-    if (statusVal) {
-      withIds.push(statusVal);
-    }
     if (withIds.length > 0) {
       params.push(`with=${withIds.join(",")}`);
     }
     if (withoutIds.length > 0) {
       params.push(`without=${withoutIds.join(",")}`);
     }
-    const sortVal = getParamValue("sort");
     if (params.length === 0) {
-      const sortPath = sortVal || "newest";
-      return `${DOMAIN}/browse/${sortPath}/page-${page}`;
-    }
-    if (sortVal) {
-      params.push(`sort=${encodeURIComponent(sortVal)}`);
+      return `${DOMAIN}/browse/newest/page-${page}`;
     }
     params.push(`page=${page}`);
     return `${DOMAIN}/search?${params.join("&")}`;
